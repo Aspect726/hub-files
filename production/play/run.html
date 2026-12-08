@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Custom game · The Hub</title>
+  <style>
+    :root { color-scheme: dark; font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
+    html, body { height: 100%; margin: 0; background: #0d0f0c; color: #f1ece3; }
+    body { display: grid; place-items: center; }
+    .box { text-align: center; padding: 24px; max-width: 420px; }
+    .ring { width: 44px; height: 44px; margin: 0 auto 18px; border-radius: 50%;
+      border: 3px solid #f2ddbe2e; border-top-color: #c59152; animation: spin 0.9s linear infinite; }
+    h1 { font: 500 24px Georgia, serif; margin: 0 0 6px; }
+    p { margin: 0; color: #998e7e; font-size: 13px; line-height: 1.5; }
+    .bar { height: 3px; margin-top: 18px; border-radius: 3px; background: #f2ddbe2e; overflow: hidden; }
+    .bar i { display: block; height: 100%; width: 0; background: #c59152; transition: width 0.15s; }
+    .error .ring { display: none; }
+    .error h1 { color: #e4a099; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .ring { animation: none; } }
+  </style>
+</head>
+<body>
+  <div class="box" id="box">
+    <div class="ring" aria-hidden="true"></div>
+    <h1 id="title">Opening game</h1>
+    <p id="detail">Waiting for The Hub…</p>
+    <div class="bar"><i id="progress"></i></div>
+  </div>
+  <script>
+    (() => {
+      const ALLOWED = ['https://dmti14yk22czi.cloudfront.net', 'https://d3bvawr3exndxa.cloudfront.net', 'https://d3g3bgr0evam14.cloudfront.net', 'http://localhost:4173', 'http://127.0.0.1:4173'];
+      const PREFIX = 'hub-play-game-';
+      const KEEP = 16;
+      const TYPES = {
+        html: 'text/html; charset=utf-8', htm: 'text/html; charset=utf-8',
+        js: 'text/javascript; charset=utf-8', mjs: 'text/javascript; charset=utf-8', cjs: 'text/javascript; charset=utf-8',
+        css: 'text/css; charset=utf-8', json: 'application/json; charset=utf-8', map: 'application/json; charset=utf-8',
+        txt: 'text/plain; charset=utf-8', xml: 'application/xml', csv: 'text/csv; charset=utf-8',
+        svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif',
+        webp: 'image/webp', avif: 'image/avif', ico: 'image/x-icon', bmp: 'image/bmp',
+        mp3: 'audio/mpeg', ogg: 'audio/ogg', oga: 'audio/ogg', wav: 'audio/wav', m4a: 'audio/mp4', aac: 'audio/aac', flac: 'audio/flac',
+        mp4: 'video/mp4', webm: 'video/webm', ogv: 'video/ogg',
+        woff: 'font/woff', woff2: 'font/woff2', ttf: 'font/ttf', otf: 'font/otf',
+        wasm: 'application/wasm', swf: 'application/x-shockwave-flash', pdf: 'application/pdf',
+        webmanifest: 'application/manifest+json',
+      };
+      const box = document.getElementById('box');
+      const title = document.getElementById('title');
+      const detail = document.getElementById('detail');
+      const progress = document.getElementById('progress');
+      const id = (location.hash.slice(1).match(/^[A-Za-z0-9_-]{1,80}$/) || [])[0];
+      const host = window.opener || (window.parent !== window ? window.parent : null);
+
+      function fail(heading, text) {
+        box.classList.add('error');
+        title.textContent = heading;
+        detail.textContent = text;
+        tell({ type: 'ERROR', message: text });
+      }
+      function tell(message) {
+        if (!host) return;
+        for (const origin of ALLOWED) {
+          try { host.postMessage({ channel: 'hub-play-v1', id, ...message }, origin); } catch {}
+        }
+      }
+      function typeFor(path, given) {
+        if (given && given !== 'application/octet-stream') return given;
+        const name = path.toLowerCase().replace(/\.(gz|br)$/, '');
+        const ext = (name.match(/\.([a-z0-9]+)$/) || [])[1] || '';
+        return TYPES[ext] || 'application/octet-stream';
+      }
+      function keyFor(path) {
+        return new URL(`/p/${id}/${path.split('/').map(encodeURIComponent).join('/')}`, location.origin).href;
+      }
+      async function prune() {
+        let recent = [];
+        try { recent = JSON.parse(localStorage.getItem('hub-play-recent') || '[]'); } catch {}
+        recent = [id, ...recent.filter((value) => value !== id)];
+        const keep = new Set(recent.slice(0, KEEP));
+        try { localStorage.setItem('hub-play-recent', JSON.stringify([...keep])); } catch {}
+        for (const name of await caches.keys()) {
+          if (name.startsWith(PREFIX) && !keep.has(name.slice(PREFIX.length))) await caches.delete(name);
+        }
+      }
+
+      if (!id) return fail('Game not found', 'This link is missing its game.');
+      if (!host) return fail('Open this from The Hub', 'Custom games start from the Custom tab in The Hub.');
+
+      const worker = 'serviceWorker' in navigator
+        ? navigator.serviceWorker.register('/sw.js', { scope: '/' }).then(() => navigator.serviceWorker.ready).then(() => true).catch(() => false)
+        : Promise.resolve(false);
+
+      let handled = false;
+      window.addEventListener('message', async (event) => {
+        const data = event.data;
+        if (handled || !ALLOWED.includes(event.origin) || event.source !== host) return;
+        if (!data || data.channel !== 'hub-play-v1' || data.type !== 'LOAD' || data.id !== id) return;
+        handled = true;
+        const files = Array.isArray(data.files) ? data.files : [];
+        const entry = String(data.entry || 'index.html').replace(/^\/+/, '');
+        title.textContent = String(data.name || 'Custom game').slice(0, 80);
+        document.title = `${title.textContent} · The Hub`;
+        detail.textContent = `Preparing ${files.length} file${files.length === 1 ? '' : 's'}…`;
+        const ready = await worker;
+        try {
+          if (!ready) {
+            // No service worker (private browsing, or blocked): a single page can still run directly.
+            const page = files.find((file) => file.path === entry);
+            if (files.length === 1 && page) {
+              const html = typeof page.data === 'string' ? page.data : await page.data.text();
+              tell({ type: 'LOADED' });
+              document.open();
+              document.write(html);
+              document.close();
+              return;
+            }
+            return fail('This browser blocked game storage', 'Games with several files need storage that private windows turn off. Try a normal window.');
+          }
+          await caches.delete(PREFIX + id);
+          const cache = await caches.open(PREFIX + id);
+          let done = 0;
+          for (const file of files) {
+            const path = String(file.path || '').replace(/^\/+/, '');
+            if (!path || path.split('/').some((part) => part === '..')) continue;
+            const body = typeof file.data === 'string' ? new Blob([file.data]) : file.data;
+            await cache.put(keyFor(path), new Response(body, {
+              headers: { 'content-type': typeFor(path, file.type), 'cache-control': 'no-store' },
+            }));
+            done += 1;
+            if (done % 8 === 0 || done === files.length) {
+              progress.style.width = `${Math.round((done / Math.max(files.length, 1)) * 100)}%`;
+              detail.textContent = `Preparing ${done} of ${files.length} files…`;
+            }
+          }
+          await prune().catch(() => undefined);
+          tell({ type: 'LOADED' });
+          try { window.opener = null; } catch {}
+          location.replace(`/p/${id}/${entry.split('/').map(encodeURIComponent).join('/')}`);
+        } catch (error) {
+          const quota = error && error.name === 'QuotaExceededError';
+          fail('The game could not open', quota
+            ? 'This browser is out of storage space for games. Remove other uploaded games or free up disk space.'
+            : 'Something went wrong while preparing the files. Try again.');
+        }
+      });
+      // Keep announcing until the Hub answers, in case its listener attached after this page loaded.
+      let announcements = 0;
+      const announce = window.setInterval(() => {
+        if (handled || ++announcements > 40) return window.clearInterval(announce);
+        tell({ type: 'READY' });
+      }, 400);
+      tell({ type: 'READY' });
+    })();
+  </script>
+</body>
+</html>

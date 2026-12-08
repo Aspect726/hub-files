@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="x-dns-prefetch-control" content="off" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: data:; style-src 'self' 'unsafe-inline' data:; img-src 'self' data: blob:; font-src 'self' data: blob:; media-src 'self' data: blob:; worker-src 'self' blob:; frame-src 'none'; connect-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <title>The Hub · Offline</title>
+    <link rel="stylesheet" href="/offline-player.css" />
+    <script src="/offline-player.js" defer></script>
+  </head>
+  <body
+    data-offline-player-state="loading"
+    data-offline-runtime="vault"
+    data-palette="heritage-forest"
+    data-theme="night"
+  >
+    <main>
+      <section class="player-card" role="status" aria-live="polite">
+        <span class="prism-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <p class="eyebrow">The Hub</p>
+        <h1>Opening your offline copy</h1>
+        <p class="message">Checking the saved game…</p>
+        <div class="progress" aria-hidden="true"><i></i></div>
+        <button type="button" hidden>Close this tab</button>
+      </section>
+    </main>
+  </body>
+</html>

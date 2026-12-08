@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0e0b1a" />
+    <meta name="color-scheme" content="dark light" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.amazonaws.com ws://localhost:* ws://127.0.0.1:*; frame-src 'self' blob: data: https:; worker-src 'self' blob:; media-src 'self' blob: data: https:; manifest-src 'self'"
+    />
+    <meta name="description" content="The Hub: games, friends and messages in one place." />
+    <script>
+      (() => {
+        const root = document.documentElement;
+        const allowed = {
+          palette: ['cosmos', 'ink', 'heritage-forest', 'oxblood', 'graphite'],
+          surface: ['lite'],
+          theme: ['night', 'daylight', 'system'],
+          motion: ['full'],
+          density: ['comfortable'],
+        };
+        const fallback = {
+          palette: 'cosmos',
+          surface: 'lite',
+          theme: 'system',
+          motion: 'full',
+          density: 'comfortable',
+        };
+        let saved = {};
+        try {
+          saved = JSON.parse(localStorage.getItem('hub.appearance.v2') || '{}');
+        } catch {
+          saved = {};
+        }
+        // Plum and Brass were retired; they open as Cosmos.
+        if (saved.palette === 'plum' || saved.palette === 'burnished-brass') saved.palette = 'cosmos';
+        const value = {};
+        for (const key of Object.keys(fallback)) {
+          value[key] = allowed[key].includes(saved[key]) ? saved[key] : fallback[key];
+        }
+        const theme =
+          value.theme === 'system'
+            ? matchMedia('(prefers-color-scheme: light)').matches
+              ? 'daylight'
+              : 'night'
+            : value.theme;
+        root.dataset.palette = value.palette;
+        root.dataset.surface = value.surface;
+        root.dataset.theme = theme;
+        root.dataset.motion = value.motion;
+        root.dataset.density = value.density;
+        root.style.colorScheme = theme === 'daylight' ? 'light' : 'dark';
+
+        // Chromium can occasionally abort subresource delivery while bringing a
+        // stopped service worker back up in an offline browser session. The
+        // release cache is already complete and versioned, so recover only the
+        // exact built stylesheet/module from that cache when the normal request
+        // has definitively failed.
+        const recovering = new Set();
+        const releaseCache = async () => {
+          const worker = navigator.serviceWorker?.controller;
+          if (!worker) return null;
+          const build = new URL(worker.scriptURL).searchParams.get('v');
+          if (!build) return null;
+          const safeBuild = build.replaceAll(/[^a-z0-9_-]/giu, '');
+          return caches.open(`midnight-prism-shell-v3-${safeBuild}`);
+        };
+        const recover = async (target) => {
+          const source = target.src || target.href;
+          const url = new URL(source, location.href);
+          if (url.origin !== location.origin || !url.pathname.startsWith('/assets/')) return;
+          if (recovering.has(url.href)) return;
+          recovering.add(url.href);
+          try {
+            const cache = await releaseCache();
+            const response = await cache?.match(url.href);
+            if (!response?.ok) return;
+            if (target instanceof HTMLLinkElement) {
+              const link = document.createElement('link');
+              link.rel = 'stylesheet';
+              link.href = URL.createObjectURL(await response.blob());
+              link.dataset.offlineRecovered = 'true';
+              document.head.append(link);
+              return;
+            }
+            const moduleUrl = URL.createObjectURL(
+              new Blob([await response.arrayBuffer()], { type: 'text/javascript' }),
+            );
+            await import(moduleUrl);
+          } catch {
+            // App-level recovery copy is shown if the saved release is incomplete.
+          }
+        };
+        addEventListener(
+          'error',
+          (event) => {
+            const target = event.target;
+            if (
+              target instanceof HTMLScriptElement ||
+              (target instanceof HTMLLinkElement && target.rel === 'stylesheet')
+            )
+              void recover(target);
+          },
+          true,
+        );
+      })();
+    </script>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="/prism-mark.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preload" href="/fonts/Inter.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/Newsreader.woff2" as="font" type="font/woff2" crossorigin />
+    <title>The Hub</title>
+    <script type="module" crossorigin src="/assets/index-SOAG775G.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-bb504f5431.css">
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>The Hub needs JavaScript enabled.</noscript>
+  </body>
+</html>

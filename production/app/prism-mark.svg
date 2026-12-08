@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>The Hub</title>
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1b2534"/>
+      <stop offset="1" stop-color="#0a0f16"/>
+    </linearGradient>
+    <linearGradient id="top" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#cfe4f7"/>
+    </linearGradient>
+    <linearGradient id="left" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a9d0f2"/>
+      <stop offset="1" stop-color="#6c9fcc"/>
+    </linearGradient>
+    <linearGradient id="right" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4f7fab"/>
+      <stop offset="1" stop-color="#2b4d70"/>
+    </linearGradient>
+    <linearGradient id="spectrum" x1="33" y1="10" x2="51" y2="42" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffd59a"/>
+      <stop offset=".35" stop-color="#ff9fc2"/>
+      <stop offset=".65" stop-color="#b8a6ff"/>
+      <stop offset="1" stop-color="#8fe3ff"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#tile)"/>
+  <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="14.25" fill="none" stroke="#ffffff" stroke-opacity=".14" stroke-width="1.5"/>
+  <g stroke="#0a0f16" stroke-width="1.6" stroke-linejoin="round">
+    <path d="M32 9 51.5 20.25 32 31.5 12.5 20.25Z" fill="url(#top)"/>
+    <path d="M12.5 20.25 32 31.5V54L12.5 42.75Z" fill="url(#left)"/>
+    <path d="M51.5 20.25V42.75L32 54V31.5Z" fill="url(#right)"/>
+  </g>
+  <path d="M32 9 51.5 20.25 32 31.5 12.5 20.25Z" fill="none" stroke="#ffffff" stroke-opacity=".7" stroke-width=".9" stroke-linejoin="round"/>
+  <path d="M22 24.5 32 30.3" stroke="#ffffff" stroke-opacity=".55" stroke-width="1.2" stroke-linecap="round"/>
+  <path d="M33.2 9.9 50.4 19.8" stroke="url(#spectrum)" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M50.7 22.2V41.9" stroke="url(#spectrum)" stroke-opacity=".75" stroke-width="1.4" stroke-linecap="round"/>
+</svg>

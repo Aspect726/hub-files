@@ -1,0 +1,307 @@
+:root {
+  color-scheme: dark;
+  font-family:
+    ui-sans-serif,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
+  color: #f4eee2;
+  background: #0c0f13;
+  --accent: #8da774;
+  --accent-light: #bad09e;
+  --accent-text: #bad09e;
+  --button-start: #bad09e;
+  --button-end: #8da774;
+  --button-ink: #201a14;
+  --glow: rgba(111, 150, 86, 0.25);
+  --ground-a: #1e1a16;
+  --ground-b: #29231d;
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  width: 100%;
+  min-height: 100%;
+  margin: 0;
+}
+body,
+main {
+  width: 100%;
+  min-height: 100dvh;
+  margin: 0;
+}
+body {
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 20% 18%, var(--glow), transparent 34%),
+    radial-gradient(
+      circle at 82% 76%,
+      color-mix(in srgb, var(--accent) 16%, transparent),
+      transparent 38%
+    ),
+    linear-gradient(145deg, var(--ground-a), var(--ground-b));
+}
+body::before {
+  content: '';
+  position: fixed;
+  inset: -30%;
+  opacity: 0.42;
+  background: conic-gradient(from 110deg, transparent, var(--glow), transparent 32%);
+  animation: drift 18s linear infinite;
+}
+main {
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+.player-card {
+  position: relative;
+  width: min(430px, 100%);
+  padding: 34px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 24px;
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.045));
+  box-shadow:
+    0 28px 90px rgba(0, 0, 0, 0.46),
+    inset 0 1px rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(30px) saturate(1.25);
+  text-align: center;
+}
+.prism-mark {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 18px;
+  transform: rotate(45deg);
+}
+.prism-mark i {
+  position: absolute;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--accent-light);
+  animation: prism 2.4s ease-in-out infinite;
+}
+.prism-mark i:nth-child(2) {
+  width: 27px;
+  height: 27px;
+  animation-delay: -0.6s;
+}
+.prism-mark i:nth-child(3) {
+  width: 15px;
+  height: 15px;
+  background: var(--accent);
+  animation-delay: -1.2s;
+}
+.eyebrow {
+  margin: 0 0 8px;
+  color: var(--accent-text);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+h1 {
+  margin: 0;
+  font-family:
+    Iowan Old Style,
+    Baskerville,
+    Georgia,
+    serif;
+  font-size: clamp(25px, 5vw, 36px);
+  font-weight: 500;
+}
+.message {
+  min-height: 44px;
+  margin: 12px auto 20px;
+  color: #c5c1b9;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.progress {
+  height: 3px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.09);
+}
+.progress i {
+  display: block;
+  width: 38%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--accent), var(--accent-light));
+  animation: sweep 1.15s ease-in-out infinite alternate;
+}
+button {
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid rgba(255, 255, 255, 0.17);
+  border-radius: 999px;
+  color: var(--button-ink);
+  background: linear-gradient(145deg, var(--button-start), var(--button-end));
+  font: 650 13px inherit;
+  cursor: pointer;
+}
+iframe {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #000;
+}
+body[data-offline-player-state='ready'] main {
+  display: none;
+}
+body[data-offline-player-state='error'] .progress {
+  display: none;
+}
+body[data-offline-player-state='error'] button {
+  display: inline-flex;
+  align-items: center;
+}
+body[data-palette='burnished-brass'] {
+  --accent: #c59152;
+  --accent-light: #e0b77d;
+  --accent-text: #e0b77d;
+  --button-start: #e0b77d;
+  --button-end: #c59152;
+  --glow: rgba(199, 139, 70, 0.28);
+}
+body[data-palette='oxblood'] {
+  --accent: #c77770;
+  --accent-light: #e4a099;
+  --accent-text: #e4a099;
+  --button-start: #e4a099;
+  --button-end: #c77770;
+  --glow: rgba(177, 75, 72, 0.25);
+}
+body[data-palette='graphite'] {
+  --accent: #b4aea3;
+  --accent-light: #ded7ca;
+  --accent-text: #ded7ca;
+  --button-start: #ded7ca;
+  --button-end: #b4aea3;
+  --glow: rgba(171, 164, 150, 0.2);
+}
+body[data-theme='daylight'] {
+  color-scheme: light;
+  color: #2c2923;
+  --accent: #54734a;
+  --accent-light: #78946c;
+  --accent-text: #334b2d;
+  --button-start: #bad09e;
+  --button-end: #8da774;
+  --ground-a: #ebe3d7;
+  --ground-b: #f4ede3;
+}
+body[data-theme='daylight'][data-palette='burnished-brass'] {
+  --accent: #a66e35;
+  --accent-light: #d3a66b;
+  --accent-text: #70471e;
+  --button-start: #d3a66b;
+  --button-end: #c59152;
+}
+body[data-theme='daylight'][data-palette='oxblood'] {
+  --accent: #8f413d;
+  --accent-light: #b95d56;
+  --accent-text: #652b28;
+  --button-start: #e4a099;
+  --button-end: #c77770;
+}
+body[data-theme='daylight'][data-palette='graphite'] {
+  --accent: #5f5b54;
+  --accent-light: #817b70;
+  --accent-text: #3d3a35;
+  --button-start: #ded7ca;
+  --button-end: #aaa398;
+}
+body[data-theme='daylight'] .player-card {
+  border-color: rgba(40, 42, 37, 0.18);
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.76), rgba(255, 255, 255, 0.42));
+  box-shadow:
+    0 28px 90px rgba(52, 47, 39, 0.2),
+    inset 0 1px rgba(255, 255, 255, 0.8);
+}
+body[data-theme='daylight'] .message {
+  color: #555951;
+}
+body[data-theme='system'] {
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: light) {
+  body[data-theme='system'] {
+    color: #2c2923;
+    --accent: #54734a;
+    --accent-light: #78946c;
+    --accent-text: #334b2d;
+    --button-start: #bad09e;
+    --button-end: #8da774;
+    --ground-a: #ebe3d7;
+    --ground-b: #f4ede3;
+  }
+  body[data-theme='system'][data-palette='burnished-brass'] {
+    --accent: #a66e35;
+    --accent-light: #d3a66b;
+    --accent-text: #70471e;
+    --button-start: #d3a66b;
+    --button-end: #c59152;
+  }
+  body[data-theme='system'][data-palette='oxblood'] {
+    --accent: #8f413d;
+    --accent-light: #b95d56;
+    --accent-text: #652b28;
+    --button-start: #e4a099;
+    --button-end: #c77770;
+  }
+  body[data-theme='system'][data-palette='graphite'] {
+    --accent: #5f5b54;
+    --accent-light: #817b70;
+    --accent-text: #3d3a35;
+    --button-start: #ded7ca;
+    --button-end: #aaa398;
+  }
+  body[data-theme='system'] .player-card {
+    border-color: rgba(40, 42, 37, 0.18);
+    background: linear-gradient(150deg, rgba(255, 255, 255, 0.76), rgba(255, 255, 255, 0.42));
+    box-shadow:
+      0 28px 90px rgba(52, 47, 39, 0.2),
+      inset 0 1px rgba(255, 255, 255, 0.8);
+  }
+  body[data-theme='system'] .message {
+    color: #555951;
+  }
+}
+@keyframes sweep {
+  from {
+    transform: translateX(-15%);
+  }
+  to {
+    transform: translateX(180%);
+  }
+}
+@keyframes prism {
+  50% {
+    opacity: 0.45;
+    transform: scale(0.87);
+  }
+}
+@keyframes drift {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before {
+    animation: none !important;
+  }
+}
+body[data-motion='reduced'] *,
+body[data-motion='reduced']::before {
+  animation: none !important;
+}

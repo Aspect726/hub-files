@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta name="theme-color" content="#0d0b08" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src 'self' https: data:; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-src 'self' https:; base-uri 'none'; form-action 'none'"
+    />
+    <title>The Hub</title>
+    <link rel="icon" type="image/svg+xml" href="/prism-mark.svg" id="favicon" />
+    <style>
+      /* Game tab: a loading screen with the game's name and art, then the game full screen. */
+      :root {
+        color-scheme: dark;
+        --ground: #0e0b1a;
+        --ink: #f3ede3;
+        --ink-soft: #cdbfab;
+        --ink-muted: #9a8e7d;
+        --accent: #8da774;
+        --accent-hi: #bad09e;
+        --accent-ink: #12170e;
+        --hue: 32;
+        --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+        --sans: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        font-family: var(--sans);
+      }
+      :root[data-palette="ink"] { --accent: #d8bf8c; --accent-hi: #efdfba; --accent-ink: #151a26; --ground: #0b0e16; }
+      :root[data-palette="cosmos"] { --accent: #b8a5f4; --accent-hi: #ddd3ff; --accent-ink: #171230; --ground: #0e0b1a; }
+      :root[data-palette="heritage-forest"] { --accent: #9cc39a; --accent-hi: #cfe6c4; --accent-ink: #0f1a12; --ground: #0b130e; }
+      :root[data-palette="oxblood"] { --accent: #c77770; --accent-hi: #e4a099; --accent-ink: #1c0f0d; --ground: #140c0d; }
+      :root[data-palette="graphite"] { --accent: #b4aea3; --accent-hi: #ded7ca; --accent-ink: #151513; --ground: #121110; }
+      * { box-sizing: border-box; }
+      html, body { width: 100%; height: 100%; margin: 0; background: #000; overflow: hidden; }
+      body { color: var(--ink); }
+
+      #game {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border: 0;
+        display: block;
+        background: #000;
+        visibility: hidden;
+      }
+      body.is-playing #game { visibility: visible; }
+
+      /* ---------- Loading screen ---------- */
+      #splash {
+        position: fixed;
+        inset: 0;
+        z-index: 2;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background: var(--ground);
+        overflow: hidden;
+        transition: opacity 160ms ease, visibility 0s linear 160ms;
+        cursor: default;
+      }
+      body.is-playing #splash { opacity: 0; visibility: hidden; pointer-events: none; }
+
+      .backdrop, .backdrop img { position: absolute; inset: 0; width: 100%; height: 100%; }
+      .backdrop {
+        background:
+          radial-gradient(60% 55% at 30% 20%, hsl(var(--hue) 70% 45% / 0.42), transparent 70%),
+          radial-gradient(55% 60% at 80% 85%, hsl(calc(var(--hue) + 60) 60% 35% / 0.36), transparent 70%),
+          var(--ground);
+      }
+      .backdrop img { object-fit: cover; opacity: 0; }
+      .backdrop img.is-loaded { opacity: .12; }
+      :root[data-surface="lite"] .backdrop img { display: none; }
+      .backdrop::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(70% 70% at 50% 45%, transparent, rgba(5, 4, 3, 0.75)),
+          linear-gradient(180deg, rgba(5, 4, 3, 0.15), rgba(5, 4, 3, 0.65));
+      }
+
+      .card {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: min(440px, 100%);
+        text-align: center;
+        animation: rise 180ms ease-out both;
+      }
+      .icon {
+        position: relative;
+        width: 148px;
+        height: 148px;
+        border-radius: 34px;
+        overflow: hidden;
+        display: grid;
+        place-items: center;
+        background:
+          radial-gradient(circle at 30% 25%, hsl(var(--hue) 75% 62%), transparent 60%),
+          linear-gradient(145deg, hsl(var(--hue) 55% 38%), hsl(calc(var(--hue) + 40) 50% 18%));
+        box-shadow:
+          0 0 0 1px rgba(255, 240, 220, 0.14),
+          0 16px 38px rgba(0, 0, 0, 0.35);
+      }
+      .icon img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+      .icon b { font: 500 64px/1 var(--serif); color: rgba(255, 248, 238, 0.92); text-shadow: 0 6px 24px rgba(0, 0, 0, 0.35); }
+      .eyebrow {
+        margin-top: 30px;
+        color: var(--accent-hi);
+        font: 600 11px/1 var(--sans);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+      h1 {
+        margin: 12px 0 0;
+        font: 500 clamp(32px, 5vw, 46px) / 1.02 var(--serif);
+        letter-spacing: -0.01em;
+        text-wrap: balance;
+        text-shadow: 0 2px 30px rgba(0, 0, 0, 0.4);
+      }
+      .steps { display: flex; gap: 6px; width: min(300px, 100%); margin-top: 26px; }
+      .step { flex: 1; padding-top: 9px; border-top: 3px solid rgba(255,255,255,.12); color: var(--ink-muted); font-size: 11px; }
+      .step.is-active { border-color: var(--accent); color: var(--ink); }
+      .step.is-done { border-color: var(--accent); color: var(--ink-soft); }
+      [hidden] { display: none !important; }
+      .help { color: var(--ink-soft); font-size: 12px; line-height: 1.6; max-width: 340px; }
+      .actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+      .actions .back { margin-top: 12px; }
+      #game-controls { position: fixed; top: max(8px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right)); z-index: 3; color: #f3ede3; font: 13px/1.4 var(--sans); }
+      #game-controls summary { list-style: none; width: 36px; height: 30px; margin-left: auto; display: grid; place-items: center; border: 1px solid #ffffff30; border-radius: 8px; background: #15131be8; cursor: pointer; }
+      #game-controls summary::-webkit-details-marker { display: none; }
+      .game-menu { display: grid; gap: 4px; min-width: 180px; padding: 6px; margin-top: 6px; border: 1px solid #ffffff30; border-radius: 10px; background: #15131b; box-shadow: 0 6px 20px #0006; }
+      .game-menu button, .game-menu a { appearance: none; display: block; text-align: left; font: inherit; color: inherit; background: transparent; border: 0; border-radius: 6px; padding: 10px; text-decoration: none; cursor: pointer; }
+      .game-menu button:hover, .game-menu a:hover { background: #ffffff12; }
+      button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent-hi); outline-offset: 3px; }
+      :root:fullscreen #game-controls { display: none; }
+      @media (hover: none) { #game-controls summary { width: 44px; height: 44px; } }
+      @media (max-height: 600px) {
+        #splash { display: flex; flex-direction: column; justify-content: flex-start; overflow-y: auto; padding: 20px 20px 60px; }
+        .card { flex-shrink: 0; margin: auto 0; }
+        .icon { width: 88px; height: 88px; border-radius: 22px; }
+        .icon b { font-size: 40px; }
+        .eyebrow { margin-top: 18px; }
+        h1 { font-size: clamp(26px, 4vw, 38px); }
+        .steps { margin-top: 18px; }
+        .brand { position: fixed; }
+      }
+      .status {
+        min-height: 20px;
+        margin-top: 14px;
+        color: var(--ink-soft);
+        font: 500 13px/1.5 var(--sans);
+      }
+
+      .brand {
+        position: absolute;
+        left: 50%;
+        bottom: max(22px, env(safe-area-inset-bottom));
+        transform: translateX(-50%);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--ink-muted);
+        font: 500 12px/1 var(--sans);
+        letter-spacing: 0.04em;
+        white-space: nowrap;
+      }
+      .brand { text-decoration: none; }
+      .brand img { width: 16px; height: 16px; opacity: 0.8; }
+
+      .error h1 { font-size: clamp(26px, 4vw, 34px); }
+      .back {
+        margin-top: 24px;
+        padding: 12px 22px;
+        border: 1px solid rgba(255, 240, 220, 0.22);
+        border-radius: 999px;
+        color: var(--ink);
+        background: rgba(255, 240, 220, 0.06);
+        font: 600 14px/1 var(--sans);
+        cursor: pointer;
+        text-decoration: none;
+      }
+
+      @keyframes rise { from { opacity: 0; transform: translateY(4px); } }
+      .icon { animation: gameIconFloat 1600ms ease-in-out 2 alternate; }
+      .icon::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(110deg, transparent 25%, #ffffff18 50%, transparent 75%); animation: gameIconSheen 1400ms ease both; }
+      .step.is-active { animation: gameStepPulse 1200ms ease-in-out 2 alternate; }
+      .school-roast { max-width: 360px; margin: 16px 0 0; color: #e5b46a; font: 500 12px/1.5 var(--sans); }
+      body.is-playing .icon, body.is-playing .icon::after, body.is-playing .step { animation: none; }
+      @keyframes gameIconFloat { from { transform: translateY(0); } to { transform: translateY(-5px); } }
+      @keyframes gameIconSheen { from { transform: translateX(-110%); opacity: 0; } 35% { opacity: 1; } to { transform: translateX(110%); opacity: 0; } }
+      @keyframes gameStepPulse { from { opacity: .65; } to { opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { animation: none !important; transition-duration: 0.01s !important; }
+      }
+      :root[data-motion="reduced"] *, :root[data-motion="reduced"] *::before, :root[data-motion="reduced"] *::after {
+        animation: none !important;
+        transition-duration: 0.01s !important;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="splash">
+      <div class="backdrop" aria-hidden="true"><img id="backdrop-art" alt="" /></div>
+      <div class="card" id="card">
+        <div class="icon" id="icon" aria-hidden="true"><b id="monogram"></b></div>
+        <div class="eyebrow" id="category">Now loading</div>
+        <h1 id="title">The Hub</h1>
+        <div class="steps" id="steps" aria-hidden="true"><span class="step is-active">Save check</span><span class="step">Game files</span><span class="step">Open game</span></div>
+        <div class="status" id="status" role="status" aria-live="polite">Checking saved progress…</div>
+        <p class="school-roast" id="school-roast" hidden></p>
+        <div id="slow" hidden>
+          <p class="help">Large games can take longer on this computer or connection. You can open the game window to see its own loading screen.</p>
+          <button class="back" id="show-game" type="button">Show game window</button>
+        </div>
+        <div id="failure-actions" class="actions" hidden>
+          <button class="back" id="retry" type="button">Try again</button>
+          <a class="back" href="/" target="_blank" rel="noopener">Open Hub</a>
+        </div>
+      </div>
+      <a class="brand" href="/" target="_blank" rel="noopener" aria-label="Open the Hub in a new tab"><img src="/prism-mark.svg" alt="" />The Hub</a>
+    </main>
+    <details id="game-controls" hidden>
+      <summary aria-label="Game options" title="Game options"><span aria-hidden="true">•••</span></summary>
+      <div class="game-menu">
+        <button id="fullscreen" type="button">Full screen</button>
+        <a href="/" target="_blank" rel="noopener">Open Hub</a>
+        <button id="hide-controls" type="button">Hide controls for this game</button>
+      </div>
+    </details>
+    <script type="module">
+      import { prepareGame, playOrigin } from "/assets/save-client-848543122f.js";
+      // The hosted wrapper knows when its game document arrives, not when an engine
+      // is playable. Only this exact frame and nonce can advance the loading UI.
+      // BEGIN HOSTED LAUNCH GATE
+      function createHostedLaunchGate({ origin, source, nonce, stage, open, fail }) {
+        let documentLoaded = false, failed = false, shown = false;
+        const reveal = () => {
+          if (failed || shown) return;
+          shown = true;
+          open();
+        };
+        return {
+          reveal,
+          get pending() { return !documentLoaded && !failed; },
+          receive(event) {
+            const message = event?.data;
+            if (event?.origin !== origin || event.source !== source() ||
+                message?.channel !== 'hub-hosted-player-v2' || message.nonce !== nonce || failed) return;
+            if (message.type === 'booted' && !documentLoaded) stage();
+            else if (message.type === 'document-loaded' && !documentLoaded) {
+              documentLoaded = true;
+              reveal();
+            } else if (message.type === 'failed' && !documentLoaded) {
+              failed = true;
+              fail(message.reason);
+            }
+          },
+        };
+      }
+      // END HOSTED LAUNCH GATE
+      (async () => {
+        const $ = (id) => document.getElementById(id);
+        const root = document.documentElement;
+        const input = new URLSearchParams(location.hash.slice(1));
+        const gameId = (input.get('id') || '').slice(0, 160);
+        const title = (input.get('title') || 'Game').slice(0, 120);
+        const category = (input.get('cat') || '').slice(0, 40);
+        const art = input.get('art') || '';
+        const raw = input.get('url') || '';
+
+        // Match the Hub's chosen colour theme and motion setting. The inexpensive
+        // fallback also applies if storage is blocked or its preferences are corrupt.
+        root.dataset.surface = 'lite';
+        root.dataset.motion = 'full';
+        root.dataset.palette = 'cosmos';
+        try {
+          const look = JSON.parse(localStorage.getItem('hub.appearance.v2') || '{}');
+          const palette = look.palette;
+          root.dataset.palette = ['cosmos', 'ink', 'heritage-forest', 'oxblood', 'graphite'].includes(palette) ? palette : 'cosmos';
+        } catch {}
+
+        // Same stable hue the Hub uses for generated cover art.
+        let hue = 0;
+        for (const ch of gameId || title) hue = (hue * 31 + ch.charCodeAt(0)) >>> 0;
+        root.style.setProperty('--hue', String(hue % 360));
+
+        document.title = `${title} · The Hub`;
+        $('title').textContent = title;
+        $('category').textContent = category || 'Now loading';
+        $('monogram').textContent = (title.trim()[0] || '?').toUpperCase();
+        const schoolNow = new Date(), schoolMinute = schoolNow.getHours() * 60 + schoolNow.getMinutes();
+        if ([1, 2, 3, 4, 5].includes(schoolNow.getDay()) && schoolMinute >= 480 && schoolMinute < 900) {
+          $('school-roast').textContent = 'get back to work you bum';
+          $('school-roast').hidden = false;
+        }
+
+        const safeImage = (value) => {
+          if (!value) return null;
+          try {
+            const u = new URL(value, location.origin);
+            return u.origin === location.origin || u.protocol === 'https:' ? u.href : null;
+          } catch {
+            return null;
+          }
+        };
+        const image = safeImage(art);
+        if (image) {
+          const icon = new Image();
+          icon.alt = '';
+          icon.decoding = 'async';
+          icon.onload = () => {
+            $('icon').append(icon);
+            $('monogram').remove();
+            const back = $('backdrop-art');
+            if (root.dataset.surface === 'full-glass') {
+              back.onload = () => back.classList.add('is-loaded');
+              back.src = icon.src;
+            }
+          };
+          icon.src = image;
+          if (new URL(image).origin === location.origin) $('favicon').href = image;
+        }
+
+        let frame, slowTimer;
+        const status = $('status');
+        const controls = $('game-controls');
+        const setStage = (step, detail) => {
+          document.querySelectorAll('.step').forEach((item, index) => {
+            item.classList.toggle('is-active', index === step);
+            item.classList.toggle('is-done', index < step);
+          });
+          status.textContent = detail;
+        };
+        const fail = (heading, detail) => {
+          clearTimeout(slowTimer);
+          document.body.classList.remove('is-playing');
+          $('splash').removeAttribute('aria-hidden');
+          controls.hidden = true;
+          $('card').classList.add('error');
+          $('category').textContent = 'Couldn’t open game';
+          $('title').textContent = heading;
+          status.textContent = detail;
+          $('steps').hidden = true;
+          $('slow').hidden = true;
+          $('failure-actions').hidden = false;
+          // Never offer an unguarded reload after a game frame has been attached.
+          $('retry').hidden = Boolean(frame?.isConnected);
+        };
+        $('retry').addEventListener('click', () => location.reload());
+
+        // Hub-hosted game pages, plus external hosts known to allow embedding. Keep in sync with hubGameTab in src/app.js.
+        const FRAMEABLE_HOSTS = ['eaglercraft.win'];
+        let target;
+        try {
+          target = new URL(raw, location.origin);
+        } catch {}
+        if (!raw || !target || !['https:', 'http:'].includes(target.protocol)) {
+          fail('Game not found', 'This link is missing its game. Close the tab and start it again from the Hub.');
+          return;
+        }
+        const sameSite = target.origin === location.origin;
+        if (!sameSite) document.querySelector('.step').textContent = 'External host';
+        if (sameSite && !/^\/(games|runtime)\//u.test(target.pathname)) {
+          fail('Game not found', 'This link does not point at a Hub game.');
+          return;
+        }
+        // Never forward to arbitrary sites: this page must not become an open redirect on the Hub's domain.
+        if (!sameSite && !(target.protocol === 'https:' && FRAMEABLE_HOSTS.includes(target.hostname))) {
+          fail('Game not found', 'This link does not point at a Hub game.');
+          return;
+        }
+
+        let started = false;
+        frame = document.createElement('iframe');
+        frame.id = 'game';
+        frame.title = title;
+        // The game has its own origin; it cannot read the signed-in Hub or call its API as the player.
+        frame.setAttribute(
+          'sandbox',
+          'allow-scripts allow-same-origin allow-forms allow-modals allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-downloads allow-orientation-lock allow-presentation',
+        );
+        frame.allow =
+          'accelerometer; autoplay; clipboard-write; fullscreen; gamepad; gyroscope; screen-wake-lock; xr-spatial-tracking';
+        frame.allowFullscreen = true;
+
+        const focusGame = () => {
+          try {
+            frame.contentWindow?.focus();
+          } catch {}
+          frame.focus();
+        };
+
+        // Fullscreen is an explicit action. No activation polling or keyboard lock
+        // competes with a running game; Escape keeps its normal browser behavior.
+        $('fullscreen').hidden = !root.requestFullscreen;
+        $('fullscreen').addEventListener('click', async () => {
+          controls.open = false;
+          try { await root.requestFullscreen({ navigationUI: 'hide' }); }
+          catch { $('fullscreen').textContent = 'Full screen unavailable'; }
+          focusGame();
+        });
+        $('hide-controls').addEventListener('click', () => { controls.hidden = true; focusGame(); });
+        document.addEventListener('pointerdown', (event) => { if (!controls.contains(event.target)) controls.open = false; });
+        document.addEventListener('keydown', (event) => {
+          if (event.key === 'Escape' && controls.open) { controls.open = false; controls.querySelector('summary').focus(); }
+        });
+        addEventListener('blur', () => { controls.open = false; });
+
+        const start = () => {
+          if (started) return;
+          started = true;
+          clearTimeout(slowTimer);
+          // No minimum splash duration. The engine may continue loading in its own UI.
+          document.body.classList.add('is-ready', 'is-playing');
+          $('splash').setAttribute('aria-hidden', 'true');
+          controls.hidden = false;
+          focusGame();
+        };
+        const nonce = crypto.randomUUID();
+        const gate = createHostedLaunchGate({
+          origin: playOrigin, source: () => frame.contentWindow, nonce,
+          stage: () => setStage(1, 'Loading game files…'),
+          open: () => { setStage(2, 'Opening the game window…'); start(); },
+          fail: (reason) => {
+            const errors = {
+              files: ['The game files didn’t load', 'Open the Hub and report this game. Your saved progress has not been cleared.'],
+              busy: ['Saves are being updated', 'Let the save operation finish, then open this game again.'],
+              storage: ['Your saves need attention', 'Game storage could not be opened. Keep your site data and check Saves & play in Settings.'],
+              link: ['Game not found', 'Open the Hub and launch the game again from its page.'],
+            };
+            fail(...(errors[reason] || ['This game couldn’t open', 'Return to the Hub and try opening this game again.']));
+          },
+        });
+        if (sameSite) addEventListener('message', gate.receive);
+        else frame.addEventListener('load', () => { setStage(2, 'Opening the game window…'); start(); }, { once: true });
+        $('show-game').addEventListener('click', sameSite ? gate.reveal : start);
+        if (sameSite) {
+          try { await prepareGame(); }
+          catch (error) { fail('Your saves need attention', error.message); return; }
+          const params = new URLSearchParams({ url: target.pathname + target.search + target.hash, title, nonce });
+          frame.src = `${playOrigin}/hosted.html#${params}`;
+        } else {
+          // External games own their storage and cannot use the Hub save bridge.
+          frame.src = target.href;
+        }
+        setStage(1, 'Opening the game connection…');
+        document.body.append(frame);
+        // A slow connection or resumed laptop only gets an optional action. Never
+        // reload, remove or recreate the game frame on a timeout or visibility change.
+        slowTimer = setTimeout(() => {
+          if (!started && (!sameSite || gate.pending)) {
+            status.textContent = 'The game is still loading…';
+            $('slow').hidden = false;
+          }
+        }, 12000);
+      })();
+    </script>
+  </body>
+</html>
